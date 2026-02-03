@@ -29,4 +29,9 @@ class OptimizationAccount extends Model
     {
         return $this->hasMany(OptimizationSite::class, 'account_id');
     }
+
+    public function sessions()
+    {
+        return $this->hasMany(OptimizationSession::class, 'account_id');
+    }
 }

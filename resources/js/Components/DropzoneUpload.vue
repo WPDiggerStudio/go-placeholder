@@ -59,18 +59,27 @@ export default {
       this.isDragActive = false;
       if (this.disabled) return;
       const files = Array.from(e.dataTransfer.files);
-      if (files.length > 0) {
-        this.$emit('files-selected', files);
-      }
+      this.validateAndEmit(files);
     },
     handleFileSelect(e) {
       if (this.disabled) return;
       const files = Array.from(e.target.files);
-      if (files.length > 0) {
-        this.$emit('files-selected', files);
-        this.$refs.fileInput.value = null; // Reset
-      }
+      this.validateAndEmit(files);
+      this.$refs.fileInput.value = null;
     },
+    validateAndEmit(files) {
+      const validFiles = files.filter(f => {
+          if (f.size > 50 * 1024 * 1024) {
+              window.dispatchEvent(new CustomEvent('toast', { detail: { message: `File ${f.name} is too large (>50MB)`, type: 'error' } }));
+              return false;
+          }
+          return true;
+      });
+
+      if (validFiles.length > 0) {
+        this.$emit('files-selected', validFiles);
+      }
+    }
   },
 };
 </script>

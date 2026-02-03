@@ -20,6 +20,7 @@ Route::get('/sessions/{id}/download-all', SessionDownloadController::class)->nam
 Route::delete('/files/{id}', [FileController::class, 'destroy'])->name('files.destroy');
 Route::post('/files/{id}/retry', [FileController::class, 'retry'])->name('files.retry');
 Route::get('/files/{id}/download', [FileController::class, 'download'])->name('files.download');
+Route::get('/files/{id}/original', [FileController::class, 'original'])->name('files.original');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

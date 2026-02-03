@@ -10,7 +10,6 @@ class OptimizationEngine
 
     public function __construct()
     {
-        // For now, we hardcode the driver. In future we can inject via container.
         $this->driver = new InterventionDriver();
     }
 

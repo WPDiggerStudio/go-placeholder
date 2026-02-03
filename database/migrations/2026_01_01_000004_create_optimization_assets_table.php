@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('optimization_assets', function (Blueprint $table) {
@@ -30,7 +27,7 @@ return new class extends Migration
             $table->unsignedBigInteger('output_size')->nullable();
             $table->integer('savings_percent')->nullable();
 
-            $table->string('status')->default('queued'); // queued, processing, done, failed, skipped
+            $table->string('status')->default('queued');
             $table->string('error_code')->nullable();
             $table->text('error_message')->nullable();
             $table->integer('attempts')->default(0);
@@ -40,9 +37,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('optimization_assets');

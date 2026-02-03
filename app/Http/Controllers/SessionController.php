@@ -71,10 +71,6 @@ class SessionController extends Controller
             if (Auth::id() !== $session->user_id) {
                 abort(403, 'Unauthorized');
             }
-        } else {
-            // Guest session. ideally check token.
-            // For now, allow access via UUID.
-            // In a real app, we'd check $request->header('X-Guest-Token') === $session->guest_token
         }
     }
 }

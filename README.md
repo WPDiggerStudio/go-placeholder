@@ -4,12 +4,32 @@
 
 A production-grade image optimization platform featuring a Laravel/Inertia web app and a WordPress plugin.
 
+## Features
+
+### Web App
+- **Professional Optimization**: Support for JPEG, PNG, WebP, AVIF, and GIF.
+- **Advanced Control**:
+  - Resize (Fit, Cover, Stretch, Pad)
+  - Color Profile Management (sRGB conversion)
+  - Metadata Stripping (Privacy by default)
+- **Comparison UI**: Interactive "Before/After" slider to verify quality.
+- **Smart Queue**: Deduplication ensures identical files aren't processed twice.
+- **History & Session Management**: Track your work with Guest and User support.
+- **ZIP Download**: Download all optimized assets in one click.
+
+### WordPress Plugin (KyNet)
+- **Seamless Integration**: Connects to the platform via secure API.
+- **Auto-Optimize**: Optimizes images on upload.
+- **Bulk Optimizer**: Scan and process your existing Media Library.
+- **Safety First**: "Restore Original" functionality keeps backups safe.
+- **Background Processing**: Uses WP Cron for non-blocking performance.
+
 ## Dev Commands
 
 - **Start Dev Server**: `npm run dev` (frontend) and `php artisan serve` (backend)
 - **Run Queue Worker**: `php artisan queue:work`
 - **Run Tests**: `php artisan test`
-- **Lint/Format**: `npm run lint` (if configured) or standard Laravel Pint `vendor/bin/pint`
+- **Lint/Format**: `vendor/bin/pint`
 
 ## Setup
 
@@ -18,9 +38,10 @@ A production-grade image optimization platform featuring a Laravel/Inertia web a
 3. `cp .env.example .env`
 4. `php artisan key:generate`
 5. `php artisan migrate`
+6. `php artisan storage:link`
 
 ## Architecture
 
-- **Web App**: Laravel 11 + Inertia.js + Vue 3
+- **Web App**: Laravel 11 + Inertia.js + Vue 3 + Tailwind CSS
 - **Plugin**: WordPress plugin in `wp-plugin/` directory
 - **Engine**: Intervention Image v3 driven optimization

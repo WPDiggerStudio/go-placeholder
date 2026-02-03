@@ -13,7 +13,6 @@ class InterventionDriver implements OptimizationDriverInterface
 
     public function __construct()
     {
-        // Auto-detect driver
         if (extension_loaded('imagick')) {
             $this->manager = new ImageManager(new ImagickDriver());
         } else {
@@ -47,22 +46,27 @@ class InterventionDriver implements OptimizationDriverInterface
     {
         $image = $this->manager->read($sourcePath);
 
-        // 1. Resize
-        $width = $settings['width'] ?? null;
-        $height = $settings['height'] ?? null;
-        $mode = $settings['resize_mode'] ?? 'keep'; // keep, fit, crop
+        // Resize
+        $width = isset($settings['width']) ? (int)$settings['width'] : null;
+        $height = isset($settings['height']) ? (int)$settings['height'] : null;
+        $mode = $settings['resize_mode'] ?? 'keep';
 
         if (($width || $height) && $mode !== 'keep') {
+            // Validate dimensions
+            if (($width && $width < 0) || ($height && $height < 0)) return;
+
             if ($mode === 'fit') {
                 $image->scaleDown(width: $width, height: $height);
             } elseif ($mode === 'crop') {
                  $image->cover(width: $width ?? $image->width(), height: $height ?? $image->height());
-            } else {
+            } elseif ($mode === 'stretch') {
                  $image->resize(width: $width, height: $height);
+            } elseif ($mode === 'pad') {
+                 $image->contain(width: $width, height: $height);
             }
         }
 
-        // 2. Format & Quality
+        // Format & Quality
         $format = $settings['format'] ?? 'original';
         if ($format === 'original' || empty($format)) {
              $format = pathinfo($sourcePath, PATHINFO_EXTENSION);
@@ -74,7 +78,6 @@ class InterventionDriver implements OptimizationDriverInterface
 
         $encoded = null;
 
-        // Map common extensions to Intervention encoder methods
         switch ($format) {
             case 'jpeg':
                 $encoded = $image->toJpeg($quality);
@@ -92,13 +95,11 @@ class InterventionDriver implements OptimizationDriverInterface
                 $encoded = $image->toGif();
                 break;
             default:
-                // Fallback to jpeg if unknown
                 $encoded = $image->toJpeg($quality);
         }
 
         $encoded->save($outputPath);
 
-        // Return stats
         clearstatcache(true, $outputPath);
 
         return [

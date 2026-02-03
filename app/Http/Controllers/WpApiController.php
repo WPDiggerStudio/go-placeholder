@@ -56,7 +56,6 @@ class WpApiController extends Controller
 
         $settings = $request->settings ? json_decode($request->settings, true) : [];
 
-        // Create Session to hold settings
         $session = $site->account->sessions()->create([
              'settings' => $settings,
         ]);

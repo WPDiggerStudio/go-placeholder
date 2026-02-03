@@ -22,6 +22,9 @@ class FileController extends Controller
         foreach ($request->file('files') as $file) {
             $path = $file->store("sessions/{$session->id}/originals", 'local');
 
+            // Calculate checksum now or let job do it?
+            // Job does it.
+
             $asset = $session->assets()->create([
                 'original_name' => $file->getClientOriginalName(),
                 'original_mime' => $file->getMimeType(),
@@ -51,11 +54,19 @@ class FileController extends Controller
         );
     }
 
+    public function original($id)
+    {
+        $asset = OptimizationAsset::findOrFail($id);
+        if (!$asset->original_path || !Storage::disk('local')->exists($asset->original_path)) {
+            abort(404);
+        }
+        return Storage::disk('local')->response($asset->original_path);
+    }
+
     public function destroy($id)
     {
         $asset = OptimizationAsset::findOrFail($id);
         $asset->delete();
-        // Ideally remove files too
         if ($asset->original_path) Storage::disk('local')->delete($asset->original_path);
         if ($asset->output_path) Storage::disk('local')->delete($asset->output_path);
 

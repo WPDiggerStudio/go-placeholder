@@ -19,7 +19,7 @@
         </select>
       </div>
 
-      <!-- Quality/Preset (Simplified for MVP) -->
+      <!-- Quality/Preset -->
       <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Compression Level</label>
         <div class="flex items-center space-x-4 mt-2">

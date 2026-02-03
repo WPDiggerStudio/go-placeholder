@@ -6,7 +6,13 @@
 
     <div class="bg-white shadow overflow-hidden sm:rounded-md">
       <ul role="list" class="divide-y divide-gray-200">
-        <li v-for="file in files" :key="file.id">
+        <li
+            v-for="file in files"
+            :key="file.id"
+            class="hover:bg-gray-50 cursor-pointer transition-colors duration-150"
+            :class="{ 'bg-blue-50': selectedId === file.id }"
+            @click="$emit('select', file.id)"
+        >
           <div class="px-4 py-4 sm:px-6">
              <div class="flex items-center justify-between">
                 <p class="text-sm font-medium text-blue-600 truncate">{{ file.original_name }}</p>
@@ -34,9 +40,9 @@
                 </div>
 
                 <div class="mt-2 flex items-center text-sm sm:mt-0">
-                    <a v-if="file.status === 'done'" :href="route('files.download', file.id)" class="text-blue-600 hover:text-blue-900 mr-4 font-medium">Download</a>
-                    <button v-if="file.status === 'failed'" @click="$emit('retry', file.id)" class="text-blue-600 hover:text-blue-900 mr-4 cursor-pointer">Retry</button>
-                    <button @click="$emit('delete', file.id)" class="text-red-600 hover:text-red-900 cursor-pointer">Delete</button>
+                    <a v-if="file.status === 'done'" :href="route('files.download', file.id)" @click.stop class="text-blue-600 hover:text-blue-900 mr-4 font-medium">Download</a>
+                    <button v-if="file.status === 'failed'" @click.stop="$emit('retry', file.id)" class="text-blue-600 hover:text-blue-900 mr-4 cursor-pointer">Retry</button>
+                    <button @click.stop="$emit('delete', file.id)" class="text-red-600 hover:text-red-900 cursor-pointer">Delete</button>
                 </div>
              </div>
              <div v-if="file.error_message" class="mt-2 text-xs text-red-500">
@@ -56,6 +62,7 @@
 export default {
     props: {
         files: Array,
+        selectedId: [String, Number],
     },
     methods: {
         formatBytes(bytes, decimals = 2) {
