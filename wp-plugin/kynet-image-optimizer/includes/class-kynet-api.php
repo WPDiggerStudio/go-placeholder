@@ -1,39 +1,40 @@
 <?php
 
-class KyNet_API {
+class KyNet_API
+{
     private $public_key;
     private $secret;
 
-    public function __construct() {
+    public function __construct()
+    {
         $options = get_option('kynet_options');
-        $this->public_key = $options['public_key'] ?? '';
-        $this->secret = $options['secret'] ?? '';
+        $this->public_key = sanitize_text_field($options['public_key'] ?? '');
+        $this->secret = sanitize_text_field($options['secret'] ?? '');
     }
 
-    public function register($email, $url) {
+    public function register($email, $url)
+    {
         $response = wp_remote_post(KYNET_API_URL . '/sites/register', [
             'body' => [
-                'email' => $email,
-                'url' => $url,
+                'email' => sanitize_email($email),
+                'url' => esc_url_raw($url),
             ],
-            'headers' => [
-                'Accept' => 'application/json'
-            ]
+            'headers' => ['Accept' => 'application/json'],
+            'timeout' => 20,
         ]);
 
         if (is_wp_error($response)) {
             return $response;
         }
 
-        $body = wp_remote_retrieve_body($response);
-        return json_decode($body, true);
+        return json_decode(wp_remote_retrieve_body($response), true);
     }
 
-    public function request($method, $endpoint, $args = []) {
+    public function request($method, $endpoint, $args = [])
+    {
         $timestamp = time();
         $path = 'api' . $endpoint;
-
-        $payload = $timestamp . $method . $path;
+        $payload = $timestamp . strtoupper($method) . $path;
         $signature = hash_hmac('sha256', $payload, $this->secret);
 
         $args['headers'] = array_merge($args['headers'] ?? [], [
@@ -43,48 +44,28 @@ class KyNet_API {
             'Accept' => 'application/json',
         ]);
 
-        $url = KYNET_API_URL . $endpoint;
+        $args['method'] = strtoupper($method);
+        $args['timeout'] = $args['timeout'] ?? 30;
 
-        if ($method === 'POST') {
-             $response = wp_remote_post($url, $args);
-        } else {
-             $response = wp_remote_get($url, $args);
+        $response = wp_remote_request(KYNET_API_URL . $endpoint, $args);
+        if (is_wp_error($response)) {
+            return $response;
         }
-
-        if (is_wp_error($response)) return $response;
 
         return json_decode(wp_remote_retrieve_body($response), true);
     }
 
-    public function optimize($file_path, $settings = []) {
-        if (!file_exists($file_path)) return new WP_Error('file_missing', 'File not found');
+    public function optimize($file_path, $settings = [])
+    {
+        if (!file_exists($file_path)) {
+            return new WP_Error('file_missing', 'File not found');
+        }
 
-        $file_contents = file_get_contents($file_path);
-        $filename = basename($file_path);
-        $boundary = wp_generate_password(24);
-
-        $headers = [
-            'content-type' => 'multipart/form-data; boundary=' . $boundary,
+        $payload = [
+            'file' => curl_file_create($file_path, mime_content_type($file_path), basename($file_path)),
+            'settings' => wp_json_encode($settings),
         ];
 
-        $payload = '';
-        // File
-        $payload .= "--" . $boundary . "\r\n";
-        $payload .= "Content-Disposition: form-data; name=\"file\"; filename=\"" . $filename . "\"\r\n";
-        $payload .= "Content-Type: " . mime_content_type($file_path) . "\r\n\r\n";
-        $payload .= $file_contents . "\r\n";
-
-        // Settings
-        $payload .= "--" . $boundary . "\r\n";
-        $payload .= "Content-Disposition: form-data; name=\"settings\"\r\n\r\n";
-        $payload .= json_encode($settings) . "\r\n";
-
-        $payload .= "--" . $boundary . "--\r\n";
-
-        return $this->request('POST', '/sites/optimize', [
-            'headers' => $headers,
-            'body' => $payload,
-            'timeout' => 30,
-        ]);
+        return $this->request('POST', '/sites/optimize', ['body' => $payload]);
     }
 }

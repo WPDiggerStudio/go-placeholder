@@ -6,6 +6,7 @@ use App\Models\OptimizationSession;
 use App\Services\Optimization\OptimizationEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -35,21 +36,25 @@ class SessionController extends Controller
     {
         $validated = $request->validate([
             'settings' => 'nullable|array',
-            'guest_token' => 'nullable|string',
+            'guest_token' => 'nullable|string|min:32|max:128',
         ]);
+
+        $guestToken = $validated['guest_token'] ?? $request->cookie('guest_token') ?? Str::random(64);
 
         $session = OptimizationSession::create([
             'id' => Str::uuid(),
             'user_id' => Auth::id(),
-            'guest_token' => $request->guest_token ?? Str::random(32),
-            'settings' => $request->settings ?? [],
+            'guest_token' => $guestToken,
+            'settings' => $validated['settings'] ?? [],
         ]);
 
+        $cookie = Cookie::make('guest_token', $guestToken, 60 * 24 * 30, null, null, false, true, false, 'Lax');
+
         if ($request->wantsJson()) {
-            return response()->json(['id' => $session->id]);
+            return response()->json(['id' => $session->id])->withCookie($cookie);
         }
 
-        return to_route('sessions.show', $session->id);
+        return to_route('sessions.show', $session->id)->withCookie($cookie);
     }
 
     public function show($id, Request $request)
@@ -65,12 +70,19 @@ class SessionController extends Controller
         ]);
     }
 
-    protected function authorizeAccess($session, Request $request)
+    protected function authorizeAccess($session, Request $request): void
     {
         if ($session->user_id) {
             if (Auth::id() !== $session->user_id) {
                 abort(403, 'Unauthorized');
             }
+
+            return;
+        }
+
+        $guestToken = $request->cookie('guest_token');
+        if (!$session->guest_token || !$guestToken || !hash_equals($session->guest_token, $guestToken)) {
+            abort(403, 'Unauthorized');
         }
     }
 }
