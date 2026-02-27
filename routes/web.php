@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', [SessionController::class, 'create'])->name('home');
+
+Route::get('/dashboard', fn () => Inertia::render('Dashboard'))->middleware('auth')->name('dashboard');
 Route::get('/history', [SessionController::class, 'index'])->name('history');
 Route::post('/sessions', [SessionController::class, 'store'])->name('sessions.store');
 Route::get('/sessions/{id}', [SessionController::class, 'show'])->name('sessions.show');
